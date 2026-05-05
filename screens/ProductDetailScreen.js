@@ -8,12 +8,16 @@ import {
   Image,
   SafeAreaView,
   ScrollView,
+  Alert,
 } from 'react-native';
+import { useDispatch } from 'react-redux';
+import { addToCart } from '../store/cartSlice';
 
 export default function ProductDetailScreen({ route, navigation }) {
   const { productId } = route.params;
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
 
   const fetchProductDetail = async () => {
     try {
@@ -39,6 +43,11 @@ export default function ProductDetailScreen({ route, navigation }) {
     );
   }
 
+  const handleAddToCart = () => {
+    dispatch(addToCart(product));
+    Alert.alert('Success', 'Product added to cart');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -56,19 +65,19 @@ export default function ProductDetailScreen({ route, navigation }) {
           <Text style={styles.infoText}>Price: ${product.price}</Text>
         </View>
 
-        <Text style={styles.descriptionTitle}>Description:</Text>
-        <View style={styles.descriptionBox}>
-          <Text style={styles.description}>{product.description}</Text>
-        </View>
-
         <View style={styles.buttonRow}>
           <TouchableOpacity style={styles.smallButton} onPress={() => navigation.goBack()}>
             <Text style={styles.buttonText}>Back</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.smallButton}>
+          <TouchableOpacity style={styles.smallButton} onPress={handleAddToCart}>
             <Text style={styles.buttonText}>Add to Cart</Text>
           </TouchableOpacity>
+        </View>
+
+        <Text style={styles.descriptionTitle}>Description:</Text>
+        <View style={styles.descriptionBox}>
+          <Text style={styles.description}>{product.description}</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -126,6 +135,24 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 4,
   },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 15,
+  },
+  smallButton: {
+    flex: 1,
+    backgroundColor: '#3f8bd8',
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  buttonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
   descriptionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
@@ -141,22 +168,5 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 15,
     lineHeight: 22,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  smallButton: {
-    flex: 1,
-    backgroundColor: '#3f8bd8',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
   },
 });

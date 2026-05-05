@@ -30,9 +30,7 @@ export default function CategoryScreen({ navigation }) {
   }, []);
 
   const formatCategoryName = (name) => {
-    return name
-      .replace(/'/g, '')
-      .replace(/\b\w/g, (char) => char.toUpperCase());
+    return name.replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
   return (
