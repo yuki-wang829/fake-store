@@ -4,7 +4,7 @@ import { View, Image, StyleSheet } from 'react-native';
 export default function SplashScreen({ navigation }) {
   useEffect(() => {
     const timer = setTimeout(() => {
-      navigation.replace('Auth');
+      navigation.replace('MainTabs');
     }, 2500);
 
     return () => clearTimeout(timer);

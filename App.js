@@ -34,6 +34,42 @@ function ProductsStack({ isLoggedIn }) {
   );
 }
 
+function ProfileTabContent(props) {
+  const {
+    isLoggedIn,
+    user,
+    token,
+    setIsLoggedIn,
+    setUser,
+    setToken,
+    setNewOrdersCount,
+  } = props;
+
+  if (!isLoggedIn) {
+    return (
+      <AuthScreen
+        {...props}
+        setIsLoggedIn={setIsLoggedIn}
+        setUser={setUser}
+        setToken={setToken}
+      />
+    );
+  }
+
+  return (
+    <UserProfileScreen
+      {...props}
+      isLoggedIn={isLoggedIn}
+      user={user}
+      token={token}
+      setIsLoggedIn={setIsLoggedIn}
+      setUser={setUser}
+      setToken={setToken}
+      setNewOrdersCount={setNewOrdersCount}
+    />
+  );
+}
+
 function ProtectedTabs({
   isLoggedIn,
   user,
@@ -48,7 +84,7 @@ function ProtectedTabs({
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const handleProtectedPress = (e, screenName) => {
-    if (!isLoggedIn && screenName !== 'Products' && screenName !== 'Profile') {
+    if (!isLoggedIn) {
       e.preventDefault();
       Alert.alert('Login Required', `Please sign in to access ${screenName}.`);
     }
@@ -56,6 +92,7 @@ function ProtectedTabs({
 
   return (
     <Tab.Navigator
+      initialRouteName="Profile"
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: '#1e90ff',
@@ -81,14 +118,19 @@ function ProtectedTabs({
         },
       })}
     >
-      <Tab.Screen name="Products">
+      <Tab.Screen
+        name="Products"
+        listeners={{
+          tabPress: (e) => handleProtectedPress(e, 'Products'),
+        }}
+      >
         {(props) => <ProductsStack {...props} isLoggedIn={isLoggedIn} />}
       </Tab.Screen>
 
       <Tab.Screen
         name="My Cart"
         options={{
-          tabBarBadge: totalQuantity > 0 ? totalQuantity : undefined,
+          tabBarBadge: isLoggedIn && totalQuantity > 0 ? totalQuantity : undefined,
         }}
         listeners={{
           tabPress: (e) => handleProtectedPress(e, 'My Cart'),
@@ -107,7 +149,7 @@ function ProtectedTabs({
       <Tab.Screen
         name="My Orders"
         options={{
-          tabBarBadge: newOrdersCount > 0 ? newOrdersCount : undefined,
+          tabBarBadge: isLoggedIn && newOrdersCount > 0 ? newOrdersCount : undefined,
         }}
         listeners={{
           tabPress: (e) => handleProtectedPress(e, 'My Orders'),
@@ -125,7 +167,7 @@ function ProtectedTabs({
 
       <Tab.Screen name="Profile">
         {(props) => (
-          <UserProfileScreen
+          <ProfileTabContent
             {...props}
             isLoggedIn={isLoggedIn}
             user={user}
@@ -150,16 +192,6 @@ function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Splash" component={SplashScreen} />
-      <Stack.Screen name="Auth">
-        {(props) => (
-          <AuthScreen
-            {...props}
-            setIsLoggedIn={setIsLoggedIn}
-            setUser={setUser}
-            setToken={setToken}
-          />
-        )}
-      </Stack.Screen>
       <Stack.Screen name="MainTabs">
         {(props) => (
           <ProtectedTabs

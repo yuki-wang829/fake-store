@@ -14,7 +14,7 @@ import { setCart } from '../store/cartSlice';
 
 const BASE_URL = 'http://127.0.0.1:3000';
 
-export default function AuthScreen({ navigation, setIsLoggedIn, setUser, setToken }) {
+export default function AuthScreen({ setIsLoggedIn, setUser, setToken }) {
   const dispatch = useDispatch();
 
   const [isSignUp, setIsSignUp] = useState(false);
@@ -100,10 +100,17 @@ export default function AuthScreen({ navigation, setIsLoggedIn, setUser, setToke
         return;
       }
 
+      const safeName =
+        data.name && data.name !== 'NAN' && data.name !== 'NaN'
+          ? data.name
+          : isSignUp
+          ? name
+          : 'User';
+
       const userData = {
         id: data.id,
-        name: data.name,
-        email: data.email,
+        name: safeName,
+        email: data.email || email,
       };
 
       await saveLoginState(userData, data.token);
@@ -114,7 +121,7 @@ export default function AuthScreen({ navigation, setIsLoggedIn, setUser, setToke
 
       await loadServerCart(data.token);
 
-      navigation.replace('MainTabs');
+      Alert.alert('Success', isSignUp ? 'Sign up successful' : 'Sign in successful');
     } catch (error) {
       Alert.alert('Network Error', 'Could not connect to the local server.');
     }

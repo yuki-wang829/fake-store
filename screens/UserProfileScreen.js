@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -15,7 +15,6 @@ import { clearCart } from '../store/cartSlice';
 const BASE_URL = 'http://127.0.0.1:3000';
 
 export default function UserProfileScreen({
-  navigation,
   isLoggedIn,
   user,
   token,
@@ -27,8 +26,17 @@ export default function UserProfileScreen({
   const dispatch = useDispatch();
 
   const [editing, setEditing] = useState(false);
-  const [newName, setNewName] = useState(user?.name || '');
+  const [newName, setNewName] = useState('');
   const [newPassword, setNewPassword] = useState('');
+
+  useEffect(() => {
+    setNewName(user?.name && user.name !== 'NAN' ? user.name : '');
+  }, [user]);
+
+  const safeUserName =
+    user?.name && user.name !== 'NAN' && user.name !== 'NaN'
+      ? user.name
+      : 'User';
 
   const handleSignOut = async () => {
     await AsyncStorage.removeItem('user');
@@ -41,12 +49,11 @@ export default function UserProfileScreen({
     setNewOrdersCount(0);
 
     Alert.alert('Signed Out', 'You have signed out successfully.');
-    navigation.replace('Auth');
   };
 
-  const handleUpdate = async () => {
-    if (!newName || !newPassword) {
-      Alert.alert('Missing Information', 'Please enter name and password.');
+  const handleConfirmUpdate = async () => {
+    if (!newName.trim() || !newPassword.trim()) {
+      Alert.alert('Missing Information', 'Please enter new name and new password.');
       return;
     }
 
@@ -58,8 +65,8 @@ export default function UserProfileScreen({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          name: newName,
-          password: newPassword,
+          name: newName.trim(),
+          password: newPassword.trim(),
         }),
       });
 
@@ -72,7 +79,7 @@ export default function UserProfileScreen({
 
       const updatedUser = {
         ...user,
-        name: data.name || newName,
+        name: newName.trim(),
       };
 
       setUser(updatedUser);
@@ -80,77 +87,87 @@ export default function UserProfileScreen({
 
       setEditing(false);
       setNewPassword('');
+
       Alert.alert('Success', data.message || 'Profile updated successfully.');
     } catch (error) {
       Alert.alert('Network Error', 'Could not connect to the local server.');
     }
   };
 
+  const handleCancelUpdate = () => {
+    setEditing(false);
+    setNewName(user?.name && user.name !== 'NAN' ? user.name : '');
+    setNewPassword('');
+  };
+
   if (!isLoggedIn || !user) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.card}>
-          <Text style={styles.title}>User Profile</Text>
-          <Text style={styles.info}>Please sign in first.</Text>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.replace('Auth')}
-          >
-            <Text style={styles.buttonText}>Go to Sign In</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
+    return null;
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>User Profile</Text>
-
-        <Text style={styles.label}>Name:</Text>
-        <Text style={styles.info}>{user.name}</Text>
-
-        <Text style={styles.label}>Email:</Text>
-        <Text style={styles.info}>{user.email}</Text>
-
-        {editing && (
-          <>
-            <TextInput
-              style={styles.input}
-              placeholder="New name"
-              value={newName}
-              onChangeText={setNewName}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="New password"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              secureTextEntry
-            />
-          </>
-        )}
-
-        <View style={styles.buttonRow}>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => {
-              if (editing) {
-                handleUpdate();
-              } else {
-                setEditing(true);
-              }
-            }}
-          >
-            <Text style={styles.buttonText}>{editing ? 'Save' : 'Update'}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.button} onPress={handleSignOut}>
-            <Text style={styles.buttonText}>Sign Out</Text>
-          </TouchableOpacity>
-        </View>
+      <View style={styles.header}>
+        <Text style={styles.headerText}>User Profile</Text>
       </View>
+
+      {!editing ? (
+        <View style={styles.profileBox}>
+          <Text style={styles.label}>User Name:</Text>
+          <Text style={styles.value}>{safeUserName}</Text>
+
+          <Text style={styles.label}>Email:</Text>
+          <Text style={styles.value}>{user.email}</Text>
+
+          <View style={styles.buttonRow}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => setEditing(true)}
+            >
+              <Text style={styles.actionButtonText}>Update</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={handleSignOut}
+            >
+              <Text style={styles.actionButtonText}>Sign Out</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.editBox}>
+          <TextInput
+            style={styles.input}
+            placeholder="New User Name"
+            value={newName}
+            onChangeText={setNewName}
+          />
+
+          <TextInput
+            style={styles.input}
+            placeholder="New Password"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            secureTextEntry
+          />
+
+          <View style={styles.buttonRow}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={handleConfirmUpdate}
+            >
+              <Text style={styles.actionButtonText}>Confirm</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={handleCancelUpdate}
+            >
+              <Text style={styles.actionButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -159,49 +176,67 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#eaeaea',
-    justifyContent: 'center',
     paddingHorizontal: 20,
+    paddingTop: 20,
   },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
+  header: {
+    backgroundColor: '#2eb7e8',
+    paddingVertical: 12,
+    borderRadius: 4,
+    alignItems: 'center',
     borderWidth: 1,
+    marginBottom: 20,
+  },
+  headerText: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  profileBox: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderRadius: 8,
     padding: 20,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    textAlign: 'center',
+  editBox: {
+    backgroundColor: '#6d63d9',
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 16,
   },
   label: {
+    fontSize: 15,
     fontWeight: 'bold',
     marginTop: 10,
   },
-  info: {
+  value: {
     fontSize: 16,
     marginTop: 5,
   },
   input: {
+    backgroundColor: '#fff',
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 12,
-    backgroundColor: '#f8f8f8',
+    borderColor: '#ccc',
+    borderRadius: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 14,
   },
   buttonRow: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 25,
+    marginTop: 12,
   },
-  button: {
+  actionButton: {
     flex: 1,
-    backgroundColor: '#3f8bd8',
-    paddingVertical: 12,
-    borderRadius: 8,
+    backgroundColor: '#2f86d9',
+    paddingVertical: 10,
+    borderRadius: 6,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#1f5fa8',
   },
-  buttonText: {
+  actionButtonText: {
     color: '#fff',
     fontWeight: 'bold',
   },
